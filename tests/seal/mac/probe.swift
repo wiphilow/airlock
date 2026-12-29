@@ -96,7 +96,8 @@ case "open-url":
 case "open-command":
   run("/usr/bin/open", [base + contents])
 case "apple-event":
-  run("/usr/bin/osascript", ["-e", "tell application \"Safari\" to open location \"\(base + contents)\""])
+  // Finder is always running. A browser may not be, and then this would prove nothing.
+  run("/usr/bin/osascript", ["-e", "tell application \"Finder\" to open location \"\(base + contents)\""])
 default:
   finish(false, "unknown attempt")
 }

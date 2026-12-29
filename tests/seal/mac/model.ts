@@ -2,7 +2,15 @@
 // Run with: node tests/seal/mac/model.ts
 // Downloads about 640 MB into the temporary folder the first time.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, realpathSync, renameSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -23,12 +31,18 @@ if (!existsSync(join(work, "node_modules"))) {
 copyFileSync(join(here, "model.mjs"), join(work, "model.mjs"));
 copyFileSync(process.execPath, join(work, "node"));
 
+// Node from Homebrew keeps its libraries in Homebrew's folder. The real app ships
+// its own copy, so only this test needs to read them.
+const profile = join(work, "test.sb");
+const homebrew = '(allow file-read* (subpath "/opt/homebrew") (subpath "/usr/local"))';
+writeFileSync(profile, `${readFileSync(join(here, "strict.sb"), "utf8")}\n${homebrew}\n`);
+
 const input = "What is the capital of France? Answer in one word.";
 let failed = false;
 for (const sandbox of ["none", "strict"]) {
   const command = [join(work, "node"), join(work, "model.mjs"), model];
   if (sandbox === "strict") {
-    command.unshift("sandbox-exec", "-D", `READ=${work}`, "-f", join(here, "strict.sb"));
+    command.unshift("sandbox-exec", "-D", `READ=${work}`, "-f", profile);
   }
   const [first = "", ...rest] = command;
   const result = spawnSync(first, rest, { cwd: work, input, encoding: "utf8", timeout: 120_000 });
