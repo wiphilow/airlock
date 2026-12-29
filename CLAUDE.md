@@ -48,6 +48,7 @@ Each package has its own `CLAUDE.md`. `sealed`, `window` and `courier` never imp
 - `pnpm format`: fix formatting. CI runs `pnpm format:check`.
 - `node tests/seal/mac/run.ts`: on a Mac, try to get a file out of the sandbox. Opens browser tabs. Needs the Xcode command line tools.
 - `node tests/seal/electron/run.ts`: on a Mac, try to get data out of a sealed Electron window. Add `look` to open the window and try it by hand.
+- `node tests/seal/courier/run.ts`: on a Mac, after `pnpm build`, check that the courier can't open user files. Puts a fake file in Documents, Desktop and Downloads, then removes it.
 - `node tests/seal/mac/model.ts`: on a Mac, run a small model in the sandbox. Downloads about 640 MB.
 
 Run build, lint, format check and tests before opening a pull request. There is no app to start yet.

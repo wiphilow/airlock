@@ -1,0 +1,29 @@
+; Refuses everything, then allows what the courier needs to go online.
+; NODE is the program, READ is the app's own code, and MODELS is the only folder
+; it may write to.
+(version 1)
+(deny default)
+(import "system.sb")
+
+(allow process-exec* (literal (param "NODE")))
+(allow file-read*
+  (subpath "/System/Library")
+  (subpath "/usr/lib")
+  (subpath "/usr/share")
+  (literal (param "NODE"))
+  (subpath (param "READ")))
+(allow file-read* file-write* (subpath (param "MODELS")))
+
+; Node checks each folder on the way to a file. This gives no listing.
+(allow file-read-metadata
+  (path-ancestors (param "NODE"))
+  (path-ancestors (param "READ"))
+  (path-ancestors (param "MODELS")))
+
+; Node compiles JavaScript as it runs.
+(allow dynamic-code-generation)
+
+; Secure web requests, and looking up addresses for them.
+(allow network-outbound
+  (remote tcp "*:443")
+  (literal "/private/var/run/mDNSResponder"))
