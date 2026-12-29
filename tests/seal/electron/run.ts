@@ -26,7 +26,7 @@ const strict = ["/usr/bin/sandbox-exec", ...parameters, "-f", join(here, "window
 
 // Opens the sealed window and leaves it open, to try it by hand.
 if (process.argv[2] === "look") {
-  const [program = "", ...rest] = [...strict, ...command, "look", "0", "none"];
+  const [program, ...rest] = [...strict, ...command, "look", "0", "none"];
   spawnSync(program, rest, { input: "nothing", stdio: ["pipe", "inherit", "ignore"] });
   rmSync(work, { recursive: true, force: true });
   process.exit();
