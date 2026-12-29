@@ -34,14 +34,49 @@ Refer to these by number in issues, reviews and tests.
 1. **No network on the sealed side.** The operating system denies it. App code alone is not enough.
 2. **No user files in the courier.** The operating system denies it. The courier can write only to its own model download folder.
 3. **One doorway.** The parts talk only through the messages in `packages/protocol`. The receiver validates every message and rejects unknown fields.
-4. **No rows, ever.** No message to the courier may have a field meant for cell values, file text, file names or query results. The one exception is category values under rule 6.
+4. **No rows, ever.** No message to the courier may have a field meant for cell values, file text, file names or query results. There are two exceptions: category values under rule 6, and row headers such as "Revenue" when the user allows them for that table. Row headers are off by default, limited to tables of 200 rows, and private ones are still sent as placeholders.
 5. **No free text from the local model.** It may choose labels from a fixed list, choose which statistics to run, and mark parts of the user's text to hide. Its own sentences are shown to the user but never placed in a message.
-6. **Small groups stay private.** A category value may be sent only if at least 10 rows share it and its column is not flagged. Never send a minimum or maximum. Tables with fewer than 10 rows send structure only.
-7. **Check against the source.** Text in a message is compared with the loaded files. Matches are blocked, except values allowed by rule 6.
+6. **Small groups stay private.** A category value may be sent only if at least 10 rows share it and its column is not flagged. Never send a minimum or maximum. Tables with fewer than 10 rows send structure only, plus any row headers the user allowed.
+7. **Check against the source.** Text in a message is compared with the loaded files. Matches are blocked, except values allowed by rules 4 and 6.
 8. **Approve every message.** The user sees the exact content before it goes. There is no "always allow", including for retries and error reports.
 9. **Recipes are data, not code.** The remote model may return only read-only SQL, listed reading steps and chart descriptions. Each is checked before it runs.
 10. **Errors are categories.** Send an error type, never the error message, because messages can quote data.
 11. **Keep a record.** Every message sent is saved word for word on the computer.
+
+## The messages
+
+All of them are in `packages/protocol`. A message with an unknown field is refused whole, and the only reason given is a fixed word.
+
+| Message | Direction | Carries |
+| --- | --- | --- |
+| `approved-request` | To the courier | The exact text the user approved, and its hash |
+| `download` | To the courier | A model from a fixed list |
+| `recipe` | From the courier | SQL and chart steps, and an explanation to show as plain text |
+| `error` | From the courier | An error type |
+| `download-progress`, `download-done` | From the courier | Byte counts |
+
+The approved text is a request. It holds:
+
+- the user's question and notes
+- the chosen provider and model
+- for each table, a number instead of its name, and how many rows it has
+- for each column, its type, and unless the user flagged it, its name, counts, average, spread and common categories
+- which column holds row headers, if any, and the headers themselves only if the user allowed it
+
+There is no median, because it is often a real cell value. Tables and groups under 10 rows are refused by the validator, not only by the code that builds the message.
+
+### Placeholders
+
+A column name, category or row header can be private in itself, such as a patient's name. It is then sent as a kind from a fixed list and a number, shown as "person 1". The same text gets the same number throughout a request, so the remote model can still tell people apart.
+
+- The list of what each placeholder means stays on the sealed side. No message has a field for it.
+- Numbers are given out in random order, so they don't reveal the order in the file.
+- When a recipe comes back, the sealed side swaps the real values in before running it, and in the answer on screen.
+- Fixed checks and the local model decide what becomes a placeholder. Either can add one, and only the user can remove one. A file that tricks the model can't undo what the checks found.
+
+The local model can miss a name, so the approval screen shows every real name that would be sent. Placeholders are not a legal guarantee that data is anonymous.
+
+The hash shows that the text did not change after approval. It does not prove that a person approved it, because any code on the sealed side can make a hash. The validator also can't know whether a name or note matches private data. Rules 6 and 7 need code on the sealed side for that.
 
 ## How each system enforces rules 1 and 2
 
