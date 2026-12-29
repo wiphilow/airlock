@@ -159,11 +159,14 @@ A small launcher starts both programs and joins them with two pipes, one each wa
 
 ## Test data
 
-All test data is generated and fake. Leak tests plant unique marker values in files, then search everything the courier receives and sends for those markers.
+All test data is generated and fake. `tests/leaks.test.ts` plants a different random marker in every place private text can be, builds a message and sends it through the real courier to a test server. It then searches everything the courier received, sent and logged. It also finds markers that are reversed, split up, or written as hex, base64 or URL codes.
+
+Still to add: real files with file and sheet names, once there is a reader, and a hostile recipe, once recipes can run.
 
 ## Limits we state openly
 
 - Measurements reveal something about the data they describe.
 - A user can type private facts into a note in words that match no file.
-- Rule 7 finds copied text, not reworded facts.
+- Rule 7 finds whole cells and names that were copied, not parts of a longer cell or reworded facts. It skips values shorter than 4 letters, because they turn up in ordinary sentences.
+- A tricked local model could hide a few facts in which columns it marks as private and which kinds it picks.
 - Malware on the computer can read files without Airlock.

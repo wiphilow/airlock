@@ -38,6 +38,8 @@ export const privateKinds = [
   "other",
 ] as const;
 
+export type PrivateKind = (typeof privateKinds)[number];
+
 /**
  * Stands in for private text, such as "person 1" for a patient's name. The same
  * text always gets the same number within a request. The list of what each one
