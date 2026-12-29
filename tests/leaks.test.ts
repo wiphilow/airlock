@@ -136,6 +136,24 @@ group("what leaves the computer", () => {
     expect(holdsMarker(await send(contentOf(question, marks)), secret.rowHeader)).toBe(false);
   });
 
+  it("hides row headers that the local model marked, even without a choice for the column", async () => {
+    const { question, secret } = plant();
+    const [table] = question.tables;
+    if (table) table.rowHeaders = { column: 0, allowed: true };
+    if (table) table.choices[0] = undefined;
+    const seen = await send(contentOf(question, [{ table: 0, column: 0, kind: "person" }]));
+    expect(holdsMarker(seen, secret.rowHeader)).toBe(false);
+  });
+
+  it("hides a shared value that contains private text from another column", async () => {
+    const { question, marks, secret } = plant();
+    const [table] = question.tables;
+    const visit = `Visit by ${secret.privateValue}, morning`;
+    table?.columns.push({ name: "visit", values: Array<string>(40).fill(visit) });
+    table?.choices.push({ share: true });
+    expect(holdsMarker(await send(contentOf(question, marks)), secret.privateValue)).toBe(false);
+  });
+
   it("stops a question or note that repeats private text from a file", () => {
     const { question, marks, secret, open } = plant();
     for (const marker of [secret.rareValue, secret.privateName, secret.undecidedValue]) {

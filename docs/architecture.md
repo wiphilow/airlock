@@ -167,6 +167,6 @@ Still to add: real files with file and sheet names, once there is a reader, and 
 
 - Measurements reveal something about the data they describe.
 - A user can type private facts into a note in words that match no file.
-- Rule 7 finds copied text, not reworded facts. It skips values shorter than 4 letters, because they turn up in ordinary sentences.
+- Rule 7 finds whole cells and names that were copied, not parts of a longer cell or reworded facts. It skips values shorter than 4 letters, because they turn up in ordinary sentences.
 - A tricked local model could hide a few facts in which columns it marks as private and which kinds it picks.
 - Malware on the computer can read files without Airlock.

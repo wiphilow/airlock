@@ -89,13 +89,14 @@ export function describe(question: Question, marks: Mark[]): Described {
     tables.map((table, t) => {
       const choices = table.choices.map((choice, c) => {
         const mark = marks.find((m) => m.table === t && m.column === c);
-        // A mark only adds privacy. It never replaces what the user chose.
-        return choice && mark ? { private: mark.kind, ...choice } : choice;
+        // A mark only adds privacy. It never shares a column or replaces the user's kind.
+        return mark ? { share: false, private: mark.kind, ...choice } : choice;
       });
       return describeTable({ ...table, choices }, t, labels);
     });
   // The first pass finds everything private, so that numbers can be given out at random.
   describeAll();
+  labels.hideRepeats();
   labels.shuffle();
   const described = describeAll();
   // The user's own words may repeat only what the message already shows.
@@ -226,6 +227,12 @@ class Labels {
     const number = this.#given.size + 1;
     this.#given.set(text, { private: kind, number, text });
     return { private: kind, number };
+  }
+
+  /** Hides text that contains something private, such as "Visit by Ann Smith". */
+  hideRepeats() {
+    const isPrivate = findRepeats(this.#given.keys());
+    for (const text of this.shown) if (isPrivate(text)) this.give(text, "other");
   }
 
   /** Renumbers in random order, because the order found is the order in the file. */
