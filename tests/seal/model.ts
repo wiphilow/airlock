@@ -1,7 +1,7 @@
 // Shared by the Mac and Windows tests that run a small local model in a sandbox.
 // Downloads about 640 MB into the temporary folder the first time.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, realpathSync, renameSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -24,6 +24,8 @@ if (!existsSync(join(work, "node_modules"))) {
 }
 copyFileSync(join(import.meta.dirname, "model.mjs"), join(work, "model.mjs"));
 const node = join(work, basename(process.execPath));
+// Homebrew's Node is read-only, so an earlier copy can't be overwritten.
+rmSync(node, { force: true });
 copyFileSync(process.execPath, node);
 
 /** Runs the model once in each sandbox. Each command starts Node inside that sandbox. */
