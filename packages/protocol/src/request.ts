@@ -26,10 +26,34 @@ const nameFromFile = z
   .max(100)
   .regex(/^\P{C}*$/u);
 
+/** What kind of private thing a placeholder stands for. The local model picks from this list. */
+export const privateKinds = [
+  "person",
+  "contact",
+  "address",
+  "date",
+  "id-number",
+  "health",
+  "organization",
+  "other",
+] as const;
+
+/**
+ * Stands in for private text, such as "person 1" for a patient's name. The same
+ * text always gets the same number within a request. The list of what each one
+ * means stays on this computer and has no field in any message.
+ */
+const placeholder = z.strictObject({
+  private: z.enum(privateKinds),
+  number: z.int().positive().max(100_000),
+});
+
+const label = z.union([z.strictObject({ text: nameFromFile }), placeholder]);
+
 const columnType = z.enum(["text", "number", "date", "boolean", "other"]);
 const columnId = z.string().regex(/^c[1-9]\d{0,3}$/);
 
-/** A column the user flagged. Its name and measurements stay on this computer. */
+/** A column the user hid completely. Its name and measurements stay on this computer. */
 const hiddenColumn = z.strictObject({
   id: columnId,
   hidden: z.literal(true),
@@ -40,7 +64,7 @@ const shownColumn = z.strictObject({
   id: columnId,
   hidden: z.literal(false),
   type: columnType,
-  name: nameFromFile,
+  name: label,
   // There is no minimum, maximum or median, because each can be a real cell value.
   measures: z
     .strictObject({
@@ -51,7 +75,7 @@ const shownColumn = z.strictObject({
     })
     .optional(),
   categories: z
-    .array(z.strictObject({ value: nameFromFile, rows: z.int().min(SMALLEST_GROUP) }))
+    .array(z.strictObject({ value: label, rows: z.int().min(SMALLEST_GROUP) }))
     .min(1)
     .max(50)
     .optional(),
@@ -64,13 +88,21 @@ const table = z
     // A number given by the app, never the file or sheet name.
     id: z.string().regex(/^t[1-9]\d{0,2}$/),
     rows: count,
+    /** The column that names each row, if there is one. Says where they are, not what they say. */
+    rowHeaders: columnId.optional(),
     columns: z
       .array(z.discriminatedUnion("hidden", [hiddenColumn, shownColumn]))
       .min(1)
       .max(2000),
   })
   .refine((t) => unique(t.columns.map((column) => column.id)))
+  .refine((t) => !t.rowHeaders || isPlainColumn(t.columns.find((c) => c.id === t.rowHeaders)))
   .refine((t) => t.columns.every((column) => column.hidden || describesEnoughRows(t.rows, column)));
+
+/** Row headers are cell values, so their column can't list any as categories. */
+function isPlainColumn(column: z.infer<typeof hiddenColumn | typeof shownColumn> | undefined) {
+  return column !== undefined && (column.hidden || !column.categories);
+}
 
 function describesEnoughRows(rows: number, column: z.infer<typeof shownColumn>): boolean {
   const { measures, categories } = column;
@@ -83,7 +115,7 @@ function describesEnoughRows(rows: number, column: z.infer<typeof shownColumn>):
     measures.distinct <= filled &&
     inCategories <= filled &&
     (!hasAverage || (column.type === "number" && filled >= SMALLEST_GROUP)) &&
-    unique((categories ?? []).map((category) => category.value))
+    unique((categories ?? []).map((category) => JSON.stringify(category.value)))
   );
 }
 

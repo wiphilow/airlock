@@ -19,7 +19,7 @@ export {
 } from "./download.js";
 export type { ErrorMessage } from "./error.js";
 export type { Recipe } from "./recipe.js";
-export { SMALLEST_GROUP, type Request } from "./request.js";
+export { privateKinds, SMALLEST_GROUP, type Request } from "./request.js";
 
 const toCourier = z.discriminatedUnion("kind", [approvedRequestSchema, downloadSchema]);
 

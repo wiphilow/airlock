@@ -22,24 +22,27 @@ const request = (): Request => ({
     {
       id: "t1",
       rows: 120,
+      rowHeaders: "c4",
       columns: [
         { id: "c1", hidden: true, type: "text" },
+        { id: "c4", hidden: false, type: "text", name: { text: "patient" } },
+        { id: "c5", hidden: false, type: "number", name: { private: "person", number: 2 } },
         {
           id: "c2",
           hidden: false,
           type: "text",
-          name: "region",
+          name: { text: "region" },
           measures: { blank: 5, distinct: 4 },
           categories: [
-            { value: "North", rows: 60 },
-            { value: "South", rows: 40 },
+            { value: { text: "North" }, rows: 60 },
+            { value: { private: "person", number: 1 }, rows: 40 },
           ],
         },
         {
           id: "c3",
           hidden: false,
           type: "number",
-          name: "amount",
+          name: { text: "amount" },
           measures: { blank: 0, distinct: 97, mean: 41.5, standardDeviation: 8.2 },
         },
       ],
@@ -87,8 +90,9 @@ function withTable(change: (table: Request["tables"][number]) => object) {
   const base = request();
   return { ...base, tables: base.tables.map((table) => ({ ...table, ...change(table) })) };
 }
-const withColumn = (column: object, rows = 120) => withTable(() => ({ rows, columns: [column] }));
-const shown = { id: "c1", hidden: false, type: "text", name: "region" };
+const withColumn = (column: object, rows = 120) =>
+  withTable(() => ({ rows, rowHeaders: undefined, columns: [column] }));
+const shown = { id: "c1", hidden: false, type: "text", name: { text: "region" } };
 
 describe("approved requests", () => {
   it("reach the courier unchanged", async () => {
@@ -126,7 +130,7 @@ describe("approved requests", () => {
 describe("unknown fields", () => {
   it("are refused at every level of a request", async () => {
     const changed = withExtraField(request());
-    expect(changed).toHaveLength(9);
+    expect(changed).toHaveLength(17);
     for (const message of changed) {
       expect(writeContent(message as Request)).toBeNull();
       expect(await send(message)).toEqual(invalid);
@@ -158,12 +162,12 @@ describe("what a request can say about files", () => {
     ["a minimum", withColumn({ ...shown, measures: { ...measures, min: 1 } })],
     [
       "a group under 10 rows",
-      withColumn({ ...shown, measures, categories: [{ value: "A", rows: 9 }] }),
+      withColumn({ ...shown, measures, categories: [{ value: { text: "A" }, rows: 9 }] }),
     ],
     ["measurements of a table under 10 rows", withColumn({ ...shown, measures }, 9)],
     [
       "categories without measurements",
-      withColumn({ ...shown, categories: [{ value: "A", rows: 20 }] }),
+      withColumn({ ...shown, categories: [{ value: { text: "A" }, rows: 20 }] }),
     ],
     [
       "an average of under 10 values",
@@ -171,10 +175,27 @@ describe("what a request can say about files", () => {
     ],
     [
       "groups that add up to more than the table",
-      withColumn({ ...shown, measures, categories: [{ value: "A", rows: 121 }] }),
+      withColumn({ ...shown, measures, categories: [{ value: { text: "A" }, rows: 121 }] }),
     ],
-    ["an invisible character in a name", withColumn({ ...shown, name: "re\u200bgion" })],
-    ["a very long name", withColumn({ ...shown, name: "a".repeat(101) })],
+    ["an invisible character in a name", withColumn({ ...shown, name: { text: "re\u200bgion" } })],
+    [
+      "a placeholder that also has the real name",
+      withColumn({ ...shown, name: { private: "person", number: 1, text: marker } }),
+    ],
+    [
+      "a placeholder with a made-up kind",
+      withColumn({ ...shown, name: { private: marker, number: 1 } }),
+    ],
+    ["row headers sent as text", withTable(() => ({ rowHeaders: marker }))],
+    ["row headers in a missing column", withTable(() => ({ rowHeaders: "c99" }))],
+    [
+      "row headers listed as categories",
+      withTable(() => ({
+        rowHeaders: "c1",
+        columns: [{ ...shown, measures, categories: [{ value: { text: "A" }, rows: 20 }] }],
+      })),
+    ],
+    ["a very long name", withColumn({ ...shown, name: { text: "a".repeat(101) } })],
     ["a very long note", { ...request(), notes: ["a".repeat(4001)] }],
   ];
   it.each(cases)("does not allow %s", async (_, message) => {
@@ -185,8 +206,13 @@ describe("what a request can say about files", () => {
     expect((await send(withColumn(shown, 3))).ok).toBe(true);
   });
 
+  it("allows a column that holds row headers", async () => {
+    const message = withTable(() => ({ rowHeaders: "c1", columns: [{ ...shown, measures }] }));
+    expect((await send(message)).ok).toBe(true);
+  });
+
   it("allows a group of exactly 10 rows", async () => {
-    const column = { ...shown, measures, categories: [{ value: "A", rows: 10 }] };
+    const column = { ...shown, measures, categories: [{ value: { text: "A" }, rows: 10 }] };
     expect((await send(withColumn(column, 10))).ok).toBe(true);
   });
 });
