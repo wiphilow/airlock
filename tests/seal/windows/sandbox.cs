@@ -49,6 +49,26 @@ static class Sandbox
     [DllImport("kernel32.dll")]
     static extern bool GetExitCodeProcess(IntPtr process, out int code);
 
+    [DllImport("kernelbase.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern bool DeriveCapabilitySidsFromName(string name, out IntPtr groups, out int groupCount, out IntPtr sids, out int count);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct SidAndAttributes { public IntPtr sid; public uint attributes; }
+
+    static IntPtr CapabilityList(string[] names)
+    {
+        int size = Marshal.SizeOf(typeof(SidAndAttributes));
+        IntPtr list = Marshal.AllocHGlobal(size * Math.Max(1, names.Length));
+        for (int i = 0; i < names.Length; i++)
+        {
+            IntPtr groups, sids;
+            int groupCount, count;
+            Check(DeriveCapabilitySidsFromName(names[i], out groups, out groupCount, out sids, out count));
+            Marshal.StructureToPtr(new SidAndAttributes { sid = Marshal.ReadIntPtr(sids), attributes = 4 }, list + i * size, false);
+        }
+        return list;
+    }
+
     static void Check(bool ok) { if (!ok) throw new Win32Exception(); }
 
     static void Set(IntPtr list, int attribute, object value)
@@ -63,7 +83,8 @@ static class Sandbox
 
     static int Main(string[] args)
     {
-        bool strict = args[0] == "strict";
+        bool strict = args[0].StartsWith("strict");
+        string[] capabilities = args[0].Split('+').Skip(1).ToArray();
         IntPtr sid;
         if (CreateAppContainerProfile(Name, Name, Name, IntPtr.Zero, 0, out sid) != 0)
             Marshal.ThrowExceptionForHR(DeriveAppContainerSidFromAppContainerName(Name, out sid));
@@ -76,13 +97,14 @@ static class Sandbox
         folder.SetAccessControl(access);
 
         IntPtr size = IntPtr.Zero;
-        InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+        InitializeProcThreadAttributeList(IntPtr.Zero, 3, 0, ref size);
         IntPtr list = Marshal.AllocHGlobal(size);
-        Check(InitializeProcThreadAttributeList(list, 2, 0, ref size));
-        Set(list, 0x20009, new Capabilities { container = sid });
+        Check(InitializeProcThreadAttributeList(list, 3, 0, ref size));
+        Set(list, 0x20009, new Capabilities { container = sid, list = CapabilityList(capabilities), count = capabilities.Length });
         if (strict)
         {
-            // Also refuse to start any other program.
+            // Drop what Windows grants to every AppContainer, and refuse to start other programs.
+            Set(list, 0x2000F, 1);
             Set(list, 0x2000E, 1);
         }
 

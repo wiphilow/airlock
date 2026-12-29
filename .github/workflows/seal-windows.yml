@@ -23,6 +23,7 @@ jobs:
         with:
           node-version-file: .node-version
       - run: cmd /c ver
+      - run: node tests/seal/windows/explore.ts
       - run: node tests/seal/windows/run.ts
       - run: node tests/seal/windows/model.ts
         if: ${{ !cancelled() }}
