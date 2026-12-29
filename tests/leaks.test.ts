@@ -17,7 +17,9 @@ async function send(content: string): Promise<string> {
   };
   const logs = [
     ...(["log", "info", "warn", "error", "debug"] as const).map((name) =>
-      vi.spyOn(console, name).mockImplementation((...parts: unknown[]) => { parts.forEach(note); }),
+      vi.spyOn(console, name).mockImplementation((...parts: unknown[]) => {
+        parts.forEach(note);
+      }),
     ),
     vi.spyOn(process.stdout, "write").mockImplementation(note),
     vi.spyOn(process.stderr, "write").mockImplementation(note),
@@ -125,6 +127,9 @@ group("what leaves the computer", () => {
   it("holds row headers only when the user allows them", async () => {
     const { question, marks, secret } = plant();
     const [table] = question.tables;
+    // Repeated headers must not come back as a list of common values either.
+    if (table?.columns[0]) table.columns[0].values = Array<string>(40).fill(secret.rowHeader);
+    expect(holdsMarker(await send(contentOf(question, marks)), secret.rowHeader)).toBe(false);
     if (table) table.rowHeaders = { column: 0, allowed: true };
     expect(holdsMarker(await send(contentOf(question, marks)), secret.rowHeader)).toBe(true);
     if (table) table.choices[0] = { share: true, private: "person" };
@@ -169,7 +174,7 @@ group("placeholders", () => {
     const { question, marks, secret } = plant();
     const [table] = question.tables;
     // The same person in a column that nobody marked.
-    table?.columns.push({ name: "doctor", values: Array(40).fill(secret.privateValue) });
+    table?.columns.push({ name: "doctor", values: Array<string>(40).fill(secret.privateValue) });
     table?.choices.push({ share: true });
     const result = describe(question, marks);
     if (!result.ok) throw new Error(result.reason);
