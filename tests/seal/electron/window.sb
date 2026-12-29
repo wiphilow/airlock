@@ -26,7 +26,10 @@
   (global-name-prefix "com.github.Electron."))
 
 ; The graphics chip.
-(allow iokit-open)
+(allow iokit-open
+  (iokit-registry-entry-class-prefix "AGX")
+  (iokit-registry-entry-class "IOSurfaceRootUserClient")
+  (iokit-registry-entry-class-prefix "AppleParavirt"))
 (allow iokit-get-properties)
 
 ; Showing a window, drawing text, and copy and paste.

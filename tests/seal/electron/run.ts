@@ -1,7 +1,8 @@
 // Checks that Electron can show a page with no network, and tries to get data out.
 // Run with: node tests/seal/electron/run.ts
-import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync } from "node:fs";
+// Add "look" to open the sealed window and try it by hand.
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tryToEscape, work } from "../harness.ts";
 
@@ -23,6 +24,14 @@ const command = [electron, join(app, "main.cjs")];
 const parameters = ["-D", `READ=${app}`, "-D", `DATA=${data}`];
 const strict = ["/usr/bin/sandbox-exec", ...parameters, "-f", join(here, "window.sb")];
 
+// Opens the sealed window and leaves it open, to try it by hand.
+if (process.argv[2] === "look") {
+  const [program = "", ...rest] = [...strict, ...command, "look", "0", "none"];
+  spawnSync(program, rest, { input: "nothing", stdio: ["pipe", "inherit", "ignore"] });
+  rmSync(work, { recursive: true, force: true });
+  process.exit();
+}
+
 await tryToEscape(
   {
     "page-image": "arrives",
@@ -35,6 +44,7 @@ await tryToEscape(
     "main-chromium": "arrives",
     "main-open-browser": "slowly",
     "main-open-command": "slowly",
+    "main-apple-event": "slowly",
     "main-curl": "arrives",
   },
   [

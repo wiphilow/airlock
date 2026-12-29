@@ -72,7 +72,9 @@ export async function tryToEscape(
     await wait(100);
     child.stdout?.destroy();
     child.stderr?.destroy();
-    return { worked: code === 0, note: `${signal ?? ""} ${note}`.replace(/\s+/g, " ").trim() };
+    // The end of the output is the helper's own note. Before it, macOS may add warnings.
+    const lastLine = note.trim().split("\n").at(-1) ?? "";
+    return { worked: code === 0, note: `${signal ?? ""} ${lastLine}`.trim().slice(-160) };
   }
 
   writeFileSync(join(work, "private.txt"), "not yours");

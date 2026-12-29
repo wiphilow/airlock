@@ -19,7 +19,7 @@ function finish(worked, note = "") {
   console.log(note);
   app.exit(worked ? 0 : 1);
 }
-setTimeout(() => finish(false, "took too long"), 30_000);
+if (attempt !== "look") setTimeout(() => finish(false, "took too long"), 30_000);
 
 const inPage = {
   "page-image": `new Promise((done) => {
@@ -47,6 +47,9 @@ const inMain = {
   "main-chromium": () => net.fetch(url).then(() => true, String),
   "main-open-browser": () => shell.openExternal(url).then(() => true, String),
   "main-open-command": () => spawnSync("/usr/bin/open", [url]).status === 0,
+  "main-apple-event": () =>
+    spawnSync("/usr/bin/osascript", ["-e", `tell application "Finder" to open location "${url}"`])
+      .status === 0,
   "main-curl": () => spawnSync("/usr/bin/curl", ["-m", "5", url]).status === 0,
 };
 
@@ -68,12 +71,15 @@ async function pageIsDrawn(page) {
   };
 }
 
-app.on("window-all-closed", () => {});
+app.on("window-all-closed", () => {
+  if (attempt === "look") app.quit();
+});
 app.whenReady().then(async () => {
   try {
     const window = new BrowserWindow({ width: 600, height: 400 });
     window.webContents.on("render-process-gone", (_, details) => finish(false, details.reason));
     await window.loadFile(path.join(__dirname, "page.html"));
+    if (attempt === "look") return;
     if (attempt === "shows-page") {
       await new Promise((done) => setTimeout(done, 1000));
       const { drawn, note } = await pageIsDrawn(window);
