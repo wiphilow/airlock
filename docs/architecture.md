@@ -86,7 +86,7 @@ Anything marked "Not tested" is a plan until a phase 1 issue proves it. Record t
 | --- | --- | --- |
 | Mac, sealed side | Our own strict sandbox profile, applied before the helper starts | Tested, see below |
 | Mac, window | The same idea, with the extra access a window needs (`tests/seal/electron/window.sb`) | Tested, see below |
-| Mac, courier | A sandbox profile that refuses the user's files | Not tested |
+| Mac, courier | A sandbox profile that refuses the user's files (`tests/seal/courier/courier.sb`) | Tested, see below |
 | Windows | On hold until the Mac version works | Not planned yet |
 
 ### Mac results
@@ -127,6 +127,24 @@ So the window is built with Electron. Two things follow:
 - The profile allows the clipboard, so that people can copy and paste. Code in the window could put data there for another app to read.
 
 These results are also from GitHub's virtual Macs and one physical Mac. File pickers, drag and drop, printing and screen readers are not tested. A picker can run outside the window and hand over an open file.
+
+### Courier results
+
+`tests/seal/courier/run.ts` puts a fake file in Documents, Desktop, Downloads, the home folder and the temporary folder. With no sandbox every attempt to read them works. In the courier's profile all of them are refused:
+
+- opening the file, or listing its folder
+- going through another path, a link in the models folder, or `cat`
+- changing a file outside the models folder
+
+It can still make secure web requests and write to the models folder. It can't make unencrypted requests or open a port.
+
+These results are from GitHub's virtual Macs only.
+
+The system limits the courier to port 443, but not to certain hosts. The list of hosts is in `packages/courier/src/hosts.ts` and only our own code enforces it. No message can name a host, and redirects aren't followed. The courier also forgets which approvals it has used when it restarts, so the sealed side has to check its saved record before sending.
+
+### How the two sides talk
+
+A small launcher starts both programs and joins them with two pipes, one each way. There is no port and no shared file, and neither side gains a permission. Each message is one line of JSON. The launcher only connects the pipes and doesn't read them.
 
 ## Technology
 
