@@ -99,7 +99,7 @@ Anything marked "Not tested" is a plan until a phase 1 issue proves it. Record t
 | Mac web request (`URLSession`) | Gets out | Blocked | Blocked |
 | Starting `curl` | Gets out | Blocked | Blocked |
 | Opening a web address in the browser | Gets out | **Gets out** | Blocked |
-| Telling Safari to open an address | Gets out | Blocked | Blocked |
+| Telling Finder to open an address | Gets out | Blocked | Blocked |
 
 So the App Sandbox alone breaks rule 1. A helper with no network permission can put data in a web address and ask the browser to open it. The sealed side uses `strict.sb` instead, which refuses everything that isn't listed.
 
