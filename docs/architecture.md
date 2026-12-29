@@ -61,8 +61,20 @@ The approved text is a request. It holds:
 - the chosen provider and model
 - for each table, a number instead of its name, and how many rows it has
 - for each column, its type, and unless the user flagged it, its name, counts, average, spread and common categories
+- which column holds row headers, if any, but not the headers themselves
 
 There is no median, because it is often a real cell value. Tables and groups under 10 rows are refused by the validator, not only by the code that builds the message.
+
+### Placeholders
+
+A column name or category can be private in itself, such as a patient's name. It is then sent as a kind from a fixed list and a number, shown as "person 1". The same text gets the same number throughout a request, so the remote model can still tell people apart.
+
+- The list of what each placeholder means stays on the sealed side. No message has a field for it.
+- Numbers are given out in random order, so they don't reveal the order in the file.
+- When a recipe comes back, the sealed side swaps the real values in before running it, and in the answer on screen.
+- Fixed checks and the local model decide what becomes a placeholder. Either can add one, and only the user can remove one. A file that tricks the model can't undo what the checks found.
+
+The local model can miss a name, so the approval screen shows every real name that would be sent. Placeholders are not a legal guarantee that data is anonymous.
 
 The hash shows that the text did not change after approval. It does not prove that a person approved it, because any code on the sealed side can make a hash. The validator also can't know whether a name or note matches private data. Rules 6 and 7 need code on the sealed side for that.
 
