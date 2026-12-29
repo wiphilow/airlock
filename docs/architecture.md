@@ -126,7 +126,7 @@ So the window is built with Electron. Two things follow:
 - Chromium can't set up its own sandbox inside ours, so it runs with `no-sandbox`. Our profile covers all of its processes, but they are no longer walled off from each other. The page must therefore only ever show our own code, with file contents as plain text.
 - The profile allows the clipboard, so that people can copy and paste. Code in the window could put data there for another app to read.
 
-File pickers, drag and drop, printing and screen readers are not tested. A picker can run outside the window and hand over an open file.
+These results are also from GitHub's virtual Macs and one physical Mac. File pickers, drag and drop, printing and screen readers are not tested. A picker can run outside the window and hand over an open file.
 
 ## Technology
 
