@@ -24,7 +24,8 @@
         "required_status_checks": [
           { "context": "repo-checks" },
           { "context": "Mac" },
-          { "context": "Windows" }
+          { "context": "Windows" },
+          { "context": "Security" }
         ]
       }
     }
