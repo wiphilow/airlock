@@ -138,7 +138,7 @@ These results are also from GitHub's virtual Macs and one physical Mac. File pic
 
 It can still make secure web requests and write to the models folder. It can't make unencrypted requests or open a port.
 
-These results are from GitHub's virtual Macs only.
+These results are also from GitHub's virtual Macs and one physical Mac.
 
 The system limits the courier to port 443, but not to certain hosts. The list of hosts is in `packages/courier/src/hosts.ts` and only our own code enforces it. No message can name a host, and redirects aren't followed. The courier also forgets which approvals it has used when it restarts, so the sealed side has to check its saved record before sending.
 

@@ -10,6 +10,9 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 
+// Older versions of Node warn about running TypeScript, which hides the results.
+process.env["NODE_NO_WARNINGS"] = "1";
+
 const here = import.meta.dirname;
 const repository = realpathSync(join(here, "../../.."));
 const node = realpathSync(process.execPath);
