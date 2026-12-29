@@ -14,14 +14,8 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: Mac, os: macos-latest }
-          - { name: Windows, os: windows-latest }
-    runs-on: ${{ matrix.os }}
+    name: Mac
+    runs-on: macos-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

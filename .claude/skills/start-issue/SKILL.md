@@ -12,6 +12,6 @@ description: Take a GitHub issue from branch to draft pull request. Use when ask
 5. Work in small commits. Each one does one thing, includes its tests and has a Conventional Commit message.
 6. Run the checks listed in the root `CLAUDE.md`. Report failures as they are. Never skip or weaken a test to pass.
 7. If anything under `packages/` changed, run the `seal-check` skill.
-8. Prepare a pull request with `Closes #<number>`, written with the `write-issue-pr` skill. Say if something was not tested on Mac or Windows.
+8. Prepare a pull request with `Closes #<number>`, written with the `write-issue-pr` skill. Say if something was not tested on a Mac.
 
 Keep to the issue. Open a new issue for anything else you find.

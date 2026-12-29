@@ -1,6 +1,6 @@
 # Airlock
 
-Desktop app for Mac and Windows. A local model reads the user's files. A remote model (Claude or ChatGPT) gets only measurements and user notes, and returns a recipe that runs locally.
+Desktop app for Mac. Windows is on hold, so don't add code or checks for it. A local model reads the user's files. A remote model (Claude or ChatGPT) gets only measurements and user notes, and returns a recipe that runs locally.
 
 **The one thing that must never break:** file contents do not reach the network. Read `docs/architecture.md` before changing code. Its numbered "Rules of the seal" are binding.
 
