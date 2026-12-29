@@ -1,0 +1,23 @@
+name: Seal on Mac
+
+on:
+  push:
+    branches: ["test/4-*"]
+    paths: ["tests/seal/mac/**", ".github/workflows/seal-mac.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  seal-mac:
+    name: Seal on Mac
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: node tests/seal/mac/run.ts

@@ -1,0 +1,11 @@
+; Refuses everything, then allows only what a helper needs to run.
+(version 1)
+(deny default)
+(import "system.sb")
+(allow process-exec* process-fork)
+(allow file-read*
+  (subpath "/System")
+  (subpath "/usr")
+  (subpath "/bin")
+  (subpath "/Library")
+  (subpath (param "APP")))
