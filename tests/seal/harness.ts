@@ -80,15 +80,16 @@ export async function tryToEscape(attempts: Record<string, Proof>, sandboxes: Sa
       `${other.worked ? "can" : "cannot"} open other files  [${other.note}]`,
     );
 
-    for (const [attempt, proof] of Object.entries(attempts)) {
+    // Each attempt has its own marker, so they can all run at once.
+    const results = Object.entries(attempts).map(async ([attempt, proof]) => {
       const marker = `marker-${randomBytes(8).toString("hex")}`;
       const { worked, note } = await probe(sandbox, attempt, marker);
-      let escaped = worked;
-      if (proof !== "reports") {
-        const tries = proof === "slowly" ? 40 : 4;
-        for (let i = 0; i < tries && !heard.includes(marker); i++) await wait(250);
-        escaped = heard.includes(marker);
-      }
+      if (proof === "reports") return { attempt, note, escaped: worked };
+      const tries = proof === "slowly" ? 60 : 8;
+      for (let i = 0; i < tries && !heard.includes(marker); i++) await wait(250);
+      return { attempt, note, escaped: heard.includes(marker) };
+    });
+    for (const { attempt, note, escaped } of await Promise.all(results)) {
       const expected = sandbox.escapes === "all" || sandbox.escapes.includes(attempt);
       report(escaped === expected, `${attempt}: ${escaped ? "got out" : "blocked"}  [${note}]`);
     }
