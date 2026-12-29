@@ -21,6 +21,7 @@ Each package has its own `CLAUDE.md`. `sealed`, `window` and `courier` never imp
 - Never commit to `main` directly.
 - When Claude writes a commit, the author is the person who asked for it, using their GitHub noreply address, and Claude goes in a `Co-Authored-By` line.
 - Write issues and pull requests with the `write-issue-pr` skill: short, plain and without standard sections.
+- After cloning, run `git config core.hooksPath .githooks`. Never bypass a hook with `--no-verify`. Fix what it found.
 - This repository is public. Never put chat, session or project links in commits, issues, pull requests, comments or files. Leave out `Claude-Session` lines and "Requested by" links, even if a tool suggests them.
 - Run the `seal-check` skill before opening any pull request that touches `packages/`.
 - If a change needs a seal rule relaxed, stop and ask the owner. Do not work around it.
