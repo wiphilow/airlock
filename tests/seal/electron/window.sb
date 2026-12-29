@@ -1,0 +1,48 @@
+; Refuses everything, then allows what Electron needs to show a window.
+; READ is the app, and DATA is a folder it may write to.
+(version 1)
+(deny default)
+(import "system.sb")
+
+(allow process-exec* process-fork)
+(allow process-info* (target same-sandbox))
+(allow signal (target same-sandbox))
+(allow file-read*
+  (subpath "/System")
+  (subpath "/usr")
+  (subpath "/bin")
+  (subpath "/Library")
+  (subpath (param "READ")))
+(allow file-read-metadata)
+(allow file-read* file-write* (subpath (param "DATA")))
+(allow dynamic-code-generation)
+(allow sysctl-read)
+(allow user-preference-read)
+
+; Electron's own processes talk to each other.
+(allow ipc-posix-shm*)
+(allow mach-register mach-lookup
+  (global-name-prefix "org.chromium.")
+  (global-name-prefix "com.github.Electron."))
+
+; The graphics chip.
+(allow iokit-open
+  (iokit-registry-entry-class-prefix "AGX")
+  (iokit-registry-entry-class "IOSurfaceRootUserClient")
+  (iokit-registry-entry-class-prefix "AppleParavirt"))
+(allow iokit-get-properties)
+
+; Showing a window, drawing text, and copy and paste.
+(allow mach-lookup
+  (global-name "com.apple.CARenderServer")
+  (global-name "com.apple.CoreDisplay.master")
+  (global-name "com.apple.CoreServices.coreservicesd")
+  (global-name "com.apple.MTLCompilerService")
+  (xpc-service-name "com.apple.MTLCompilerService")
+  (global-name "com.apple.coreservices.launchservicesd")
+  (global-name "com.apple.dock.server")
+  (global-name "com.apple.fonts")
+  (global-name "com.apple.FontObjectsServer")
+  (global-name "com.apple.pasteboard.1")
+  (global-name "com.apple.windowmanager.server")
+  (global-name "com.apple.windowserver.active"))

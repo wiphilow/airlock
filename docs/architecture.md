@@ -85,6 +85,7 @@ Anything marked "Not tested" is a plan until a phase 1 issue proves it. Record t
 | System | Mechanism | State |
 | --- | --- | --- |
 | Mac, sealed side | Our own strict sandbox profile, applied before the helper starts | Tested, see below |
+| Mac, window | The same idea, with the extra access a window needs (`tests/seal/electron/window.sb`) | Tested, see below |
 | Mac, courier | A sandbox profile that refuses the user's files | Not tested |
 | Windows | On hold until the Mac version works | Not planned yet |
 
@@ -113,12 +114,26 @@ What this doesn't settle:
 - The builds were signed without an Apple developer account.
 - Apple calls the `sandbox-exec` command deprecated and doesn't document the profile language. A macOS update could change it, so these tests must pass on each new version before we support it.
 
+### Window results
+
+`tests/seal/electron/run.ts` starts Electron inside a strict profile with no network. The page, a table and a chart, draws normally and uses the graphics chip. These all get out with no sandbox and are blocked inside it:
+
+- from the page: an image, `fetch`, a WebSocket, a link and a new window
+- from Electron itself: Node and Chromium web requests, opening the browser, `open`, `curl` and asking Finder to open an address
+
+So the window is built with Electron. Two things follow:
+
+- Chromium can't set up its own sandbox inside ours, so it runs with `no-sandbox`. Our profile covers all of its processes, but they are no longer walled off from each other. The page must therefore only ever show our own code, with file contents as plain text.
+- The profile allows the clipboard, so that people can copy and paste. Code in the window could put data there for another app to read.
+
+These results are also from GitHub's virtual Macs and one physical Mac. File pickers, drag and drop, printing and screen readers are not tested. A picker can run outside the window and hand over an open file.
+
 ## Technology
 
 | Need | Choice |
 | --- | --- |
 | Language | TypeScript, plus small native code where the operating system's sandbox needs it |
-| Window | Electron and React, if Electron passes the seal tests. Otherwise a native window |
+| Window | Electron and React. Electron passed the seal tests on Mac |
 | Tables | DuckDB, with its external access turned off as a second layer |
 | Local model | llama.cpp through `node-llama-cpp`. Not Ollama, which is a separate program that Airlock cannot seal |
 | Documents | Docling, run as a sealed helper |
