@@ -107,7 +107,7 @@ A small model runs through `node-llama-cpp` inside the strict profile, and it ca
 
 What this doesn't settle:
 
-- The tests used GitHub's virtual Macs, not a physical one.
+- The tests used GitHub's virtual Macs on macOS 26.7, not a physical one.
 - The file was opened by another process and handed over. Choosing one in a real file picker is not tested.
 - The builds were signed without an Apple developer account.
 - Apple calls the `sandbox-exec` command deprecated and doesn't document the profile language. A macOS update could change it, so these tests must pass on each new version before we support it.
