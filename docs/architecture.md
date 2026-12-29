@@ -43,6 +43,29 @@ Refer to these by number in issues, reviews and tests.
 10. **Errors are categories.** Send an error type, never the error message, because messages can quote data.
 11. **Keep a record.** Every message sent is saved word for word on the computer.
 
+## The messages
+
+All of them are in `packages/protocol`. A message with an unknown field is refused whole, and the only reason given is a fixed word.
+
+| Message | Direction | Carries |
+| --- | --- | --- |
+| `approved-request` | To the courier | The exact text the user approved, and its hash |
+| `download` | To the courier | A model from a fixed list |
+| `recipe` | From the courier | SQL and chart steps, and an explanation to show as plain text |
+| `error` | From the courier | An error type |
+| `download-progress`, `download-done` | From the courier | Byte counts |
+
+The approved text is a request. It holds:
+
+- the user's question and notes
+- the chosen provider and model
+- for each table, a number instead of its name, and how many rows it has
+- for each column, its type, and unless the user flagged it, its name, counts, average, spread and common categories
+
+There is no median, because it is often a real cell value. Tables and groups under 10 rows are refused by the validator, not only by the code that builds the message.
+
+The hash shows that the text did not change after approval. It does not prove that a person approved it, because any code on the sealed side can make a hash. The validator also can't know whether a name or note matches private data. Rules 6 and 7 need code on the sealed side for that.
+
 ## How each system enforces rules 1 and 2
 
 These are plans until the phase 1 issues prove them. Record the results here.
