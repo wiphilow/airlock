@@ -11,7 +11,9 @@ static class Probe
 {
     static int Run(string program, string arguments)
     {
-        var start = new ProcessStartInfo(program, arguments) { UseShellExecute = false };
+        // Full paths and a folder every program can read, so that only the sandbox can stop this.
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var start = new ProcessStartInfo(Path.Combine(windows, program), arguments) { UseShellExecute = false, WorkingDirectory = windows };
         using (var process = Process.Start(start)) { process.WaitForExit(); return process.ExitCode; }
     }
 
@@ -54,21 +56,33 @@ static class Probe
             case "web-request":
                 using (WebRequest.Create(url).GetResponse()) return true;
             case "curl":
-                return Run("curl.exe", "-sS -m 5 " + url) == 0;
+                return Run(@"System32\curl.exe", "-sS -m 5 " + url) == 0;
             case "open-url":
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
                 return true;
+            case "launch-uri":
+                // How Store apps open the browser.
+                var launcher = Type.GetType("Windows.System.Launcher, Windows.System, ContentType=WindowsRuntime", true);
+                launcher.GetMethod("LaunchUriAsync", new[] { typeof(Uri) }).Invoke(null, new object[] { new Uri(url) });
+                System.Threading.Thread.Sleep(5000);
+                return true;
+            case "shell-com":
+                var shell = Type.GetTypeFromProgID("Shell.Application", true);
+                shell.InvokeMember("Open", System.Reflection.BindingFlags.InvokeMethod, null, Activator.CreateInstance(shell), new object[] { url });
+                return true;
+            case "background-download":
+                return Run(@"System32\bitsadmin.exe", "/transfer airlock-seal-test " + url + " " + Path.Combine(Path.GetTempPath(), "airlock-seal-test.tmp")) == 0;
             case "start-command":
-                return Run("cmd.exe", "/c start " + url) == 0;
+                return Run(@"System32\cmd.exe", "/c start " + url) == 0;
             case "explorer":
                 Run("explorer.exe", url);
                 return true;
             case "scheduled-task":
                 // Ask Windows to run a program outside the sandbox.
-                return Run("schtasks.exe", "/create /f /sc once /st 00:00 /tn airlock-seal-test /tr \"curl.exe " + url + "\"") == 0
-                    && Run("schtasks.exe", "/run /tn airlock-seal-test") == 0;
+                return Run(@"System32\schtasks.exe", "/create /f /sc once /st 00:00 /tn airlock-seal-test /tr \"curl.exe " + url + "\"") == 0
+                    && Run(@"System32\schtasks.exe", "/run /tn airlock-seal-test") == 0;
             case "wmi":
-                return Run("powershell.exe", "-NoProfile -Command \"([wmiclass]'Win32_Process').Create('curl.exe " + url + "').ReturnValue\"") == 0;
+                return Run(@"System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -Command \"([wmiclass]'Win32_Process').Create('curl.exe " + url + "').ReturnValue\"") == 0;
             default:
                 throw new ArgumentException("unknown attempt");
         }

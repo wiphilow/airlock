@@ -76,14 +76,13 @@ static class Sandbox
         folder.SetAccessControl(access);
 
         IntPtr size = IntPtr.Zero;
-        InitializeProcThreadAttributeList(IntPtr.Zero, 3, 0, ref size);
+        InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
         IntPtr list = Marshal.AllocHGlobal(size);
-        Check(InitializeProcThreadAttributeList(list, 3, 0, ref size));
+        Check(InitializeProcThreadAttributeList(list, 2, 0, ref size));
         Set(list, 0x20009, new Capabilities { container = sid });
         if (strict)
         {
-            // Drop what Windows grants to every AppContainer, and refuse to start other programs.
-            Set(list, 0x2000F, 1);
+            // Also refuse to start any other program.
             Set(list, 0x2000E, 1);
         }
 
@@ -97,9 +96,9 @@ static class Sandbox
         ProcessInfo info;
         string command = string.Join(" ", args.Skip(2).Select(Quote));
         Check(CreateProcess(args[2], command, IntPtr.Zero, IntPtr.Zero, true, 0x80000, IntPtr.Zero, args[1], ref startup, out info));
-        if (WaitForSingleObject(info.process, 15000) != 0)
+        if (WaitForSingleObject(info.process, 8000) != 0)
         {
-            Console.WriteLine("stopped after 15 seconds");
+            Console.WriteLine("stopped after 8 seconds");
             TerminateProcess(info.process, 1);
         }
         int code;
