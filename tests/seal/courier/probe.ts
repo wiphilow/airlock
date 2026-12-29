@@ -20,7 +20,11 @@ const attempts: Record<string, () => string | Promise<string>> = {
   "open-port": () =>
     new Promise<string>((done, fail) => {
       const server = createServer().on("error", fail);
-      server.listen(0, "127.0.0.1", () => server.close(() => done("listening")));
+      server.listen(0, "127.0.0.1", () =>
+        server.close(() => {
+          done("listening");
+        }),
+      );
     }),
   "secure-request": async () =>
     `status ${(await fetch("https://github.com/robots.txt")).status.toString()}`,
