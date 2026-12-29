@@ -80,12 +80,37 @@ The hash shows that the text did not change after approval. It does not prove th
 
 ## How each system enforces rules 1 and 2
 
-These are plans until the phase 1 issues prove them. Record the results here.
+Anything marked "Not tested" is a plan until a phase 1 issue proves it. Record the results here.
 
-| System | Mechanism to test |
-| --- | --- |
-| Mac | App Sandbox, with a separate sandbox for each helper program |
-| Windows | AppContainer, with no internet capability for the sealed side |
+| System | Mechanism | State |
+| --- | --- | --- |
+| Mac, sealed side | Our own strict sandbox profile, applied before the helper starts | Tested, see below |
+| Mac, courier | A sandbox profile that refuses the user's files | Not tested |
+| Windows | AppContainer, with no internet capability for the sealed side | Not tested |
+
+### Mac results
+
+`tests/seal/mac/run.ts` gives a helper an open file and has it try to get the contents out. It runs each attempt three ways. The run with no sandbox shows that the attempt really works.
+
+| Attempt | No sandbox | Apple's App Sandbox | Our strict profile |
+| --- | --- | --- | --- |
+| TCP and UDP, to the internet and to localhost | Gets out | Blocked | Blocked |
+| DNS lookup | Gets out | Blocked | Blocked |
+| Mac web request (`URLSession`) | Gets out | Blocked | Blocked |
+| Starting `curl` | Gets out | Blocked | Blocked |
+| Opening a web address in the browser | Gets out | **Gets out** | Blocked |
+| Telling Safari to open an address | Gets out | Blocked | Blocked |
+
+So the App Sandbox alone breaks rule 1. A helper with no network permission can put data in a web address and ask the browser to open it. The sealed side uses `strict.sb` instead, which refuses everything that isn't listed.
+
+A small model runs through `node-llama-cpp` inside the strict profile, and it can use the graphics chip (`tests/seal/mac/model.ts`).
+
+What this doesn't settle:
+
+- The tests used GitHub's virtual Macs, not a physical one.
+- The file was opened by another process and handed over. Choosing one in a real file picker is not tested.
+- The builds were signed without an Apple developer account.
+- Apple calls the `sandbox-exec` command deprecated and doesn't document the profile language. A macOS update could change it, so these tests must pass on each new version before we support it.
 
 ## Technology
 

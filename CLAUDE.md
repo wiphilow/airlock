@@ -46,5 +46,7 @@ Each package has its own `CLAUDE.md`. `sealed`, `window` and `courier` never imp
 - `pnpm lint`: includes the import and network rules in `eslint.config.js`.
 - `pnpm test`: run all tests. Add a path to run one file.
 - `pnpm format`: fix formatting. CI runs `pnpm format:check`.
+- `node tests/seal/mac/run.ts`: on a Mac, try to get a file out of the sandbox. Opens browser tabs. Needs the Xcode command line tools.
+- `node tests/seal/mac/model.ts`: on a Mac, run a small model in the sandbox. Downloads about 640 MB.
 
 Run build, lint, format check and tests before opening a pull request. There is no app to start yet.

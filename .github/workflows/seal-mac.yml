@@ -2,8 +2,6 @@ name: Seal on Mac
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["test/4-*"]
   pull_request:
     paths: ["tests/seal/mac/**", ".github/workflows/seal-mac.yml"]
 
