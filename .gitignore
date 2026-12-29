@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Models are large and downloaded by the app
+*.gguf
+
+# Never commit real data. Test data is generated, see docs/architecture.md
+/data/
