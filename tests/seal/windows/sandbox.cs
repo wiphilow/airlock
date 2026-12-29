@@ -45,6 +45,8 @@ static class Sandbox
     [DllImport("kernel32.dll")]
     static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
     [DllImport("kernel32.dll")]
+    static extern bool TerminateProcess(IntPtr process, int code);
+    [DllImport("kernel32.dll")]
     static extern bool GetExitCodeProcess(IntPtr process, out int code);
 
     static void Check(bool ok) { if (!ok) throw new Win32Exception(); }
@@ -95,7 +97,11 @@ static class Sandbox
         ProcessInfo info;
         string command = string.Join(" ", args.Skip(2).Select(Quote));
         Check(CreateProcess(args[2], command, IntPtr.Zero, IntPtr.Zero, true, 0x80000, IntPtr.Zero, args[1], ref startup, out info));
-        WaitForSingleObject(info.process, 0xFFFFFFFF);
+        if (WaitForSingleObject(info.process, 15000) != 0)
+        {
+            Console.WriteLine("stopped after 15 seconds");
+            TerminateProcess(info.process, 1);
+        }
         int code;
         GetExitCodeProcess(info.process, out code);
         return code;

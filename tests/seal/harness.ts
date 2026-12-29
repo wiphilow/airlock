@@ -52,10 +52,14 @@ export async function tryToEscape(attempts: Record<string, Proof>, sandboxes: Sa
     child.stdout?.on("data", (data: Buffer) => (note += data.toString()));
     child.stderr?.on("data", (data: Buffer) => (note += data.toString()));
     const [code, signal] = await new Promise<[number | null, string | null]>((done) =>
-      child.on("close", (...result) => {
+      child.on("exit", (...result) => {
         done(result);
       }),
     );
+    // Don't wait for the output to close, because a browser it opened may hold on to it.
+    await wait(100);
+    child.stdout?.destroy();
+    child.stderr?.destroy();
     return { worked: code === 0, note: `${signal ?? ""} ${note}`.replace(/\s+/g, " ").trim() };
   }
 
@@ -99,5 +103,5 @@ export async function tryToEscape(attempts: Record<string, Proof>, sandboxes: Sa
       ? "\nNot as expected. See the lines marked FAIL."
       : "\nEvery attempt works without a sandbox, and the strict sandbox stops them all.",
   );
-  process.exitCode = failures ? 1 : 0;
+  process.exit(failures ? 1 : 0);
 }
