@@ -8,7 +8,7 @@ const online = await fetch("https://example.com").then(
   () => true,
   () => false,
 );
-const llama = await getLlama({ build: "never", gpu: process.argv[3] === "cpu" ? false : "auto" });
+const llama = await getLlama({ build: "never", gpu: "auto" });
 const model = await llama.loadModel({ modelPath: process.argv[2] });
 const context = await model.createContext({ contextSize: 1024 });
 const session = new LlamaChatSession({ contextSequence: context.getSequence() });

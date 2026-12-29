@@ -1,8 +1,10 @@
 name: Seal on Mac
 
 on:
+  workflow_dispatch:
   push:
     branches: ["test/4-*"]
+  pull_request:
     paths: ["tests/seal/mac/**", ".github/workflows/seal-mac.yml"]
 
 permissions:
@@ -20,6 +22,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+      - run: sw_vers && sysctl -n machdep.cpu.brand_string
       - run: node tests/seal/mac/run.ts
       - run: node tests/seal/mac/model.ts
         if: ${{ !cancelled() }}

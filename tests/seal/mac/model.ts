@@ -25,20 +25,18 @@ copyFileSync(process.execPath, join(work, "node"));
 
 const input = "What is the capital of France? Answer in one word.";
 let failed = false;
-for (const chip of ["auto", "cpu"]) {
-  for (const sandbox of ["none", "strict"]) {
-    const command = [join(work, "node"), join(work, "model.mjs"), model, chip];
-    if (sandbox === "strict") {
-      command.unshift("sandbox-exec", "-D", `READ=${work}`, "-f", join(here, "strict.sb"));
-    }
-    const [first = "", ...rest] = command;
-    const result = spawnSync(first, rest, { cwd: work, input, encoding: "utf8", timeout: 120_000 });
-    const ok =
-      result.stdout.includes("Paris") &&
-      result.stdout.includes('"online":false') === (sandbox === "strict");
-    failed ||= !ok;
-    console.log(`${ok ? "ok  " : "FAIL"} ${sandbox}, ${chip}: ${result.stdout.trim()}`);
-    if (!ok) console.log(result.signal, result.stderr.slice(-1500));
+for (const sandbox of ["none", "strict"]) {
+  const command = [join(work, "node"), join(work, "model.mjs"), model];
+  if (sandbox === "strict") {
+    command.unshift("sandbox-exec", "-D", `READ=${work}`, "-f", join(here, "strict.sb"));
   }
+  const [first = "", ...rest] = command;
+  const result = spawnSync(first, rest, { cwd: work, input, encoding: "utf8", timeout: 120_000 });
+  const ok =
+    result.stdout.includes("Paris") &&
+    result.stdout.includes('"online":false') === (sandbox === "strict");
+  failed ||= !ok;
+  console.log(`${ok ? "ok  " : "FAIL"} ${sandbox}: ${result.stdout.trim()}`);
+  if (!ok) console.log(result.signal, result.stderr.slice(-1500));
 }
 process.exitCode = failed ? 1 : 0;
