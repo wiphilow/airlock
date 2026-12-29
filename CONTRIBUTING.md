@@ -11,18 +11,20 @@ Thanks for helping. Airlock makes a privacy promise, so changes are kept small a
 
 ## Set up the checks
 
-Run this once after cloning:
+You need Node 24 and [pnpm](https://pnpm.io/installation). Run this once after cloning:
 
 ```sh
 git config core.hooksPath .githooks
+pnpm install
 ```
 
-It checks your commit messages and stops private chat links before they leave your computer. GitHub runs the same checks on every pull request.
+The first line checks your commit messages and stops private chat links before they leave your computer. GitHub runs the same checks on every pull request.
 
 ## Before you open a pull request
 
 - Read the "Rules of the seal" in [docs/architecture.md](docs/architecture.md). A change that weakens a rule needs its own issue and discussion first.
 - Add tests with your change.
+- Run `pnpm build`, `pnpm lint`, `pnpm format:check` and `pnpm test`. GitHub runs them on Mac and Windows.
 - Use only generated, fake data. Never attach real files to issues, tests or screenshots.
 - Explain any new dependency.
 
