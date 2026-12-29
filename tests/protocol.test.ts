@@ -22,7 +22,7 @@ const request = (): Request => ({
     {
       id: "t1",
       rows: 120,
-      rowHeaders: "c4",
+      rowHeaders: { column: "c4" },
       columns: [
         { id: "c1", hidden: true, type: "text" },
         { id: "c4", hidden: false, type: "text", name: { text: "patient" } },
@@ -130,7 +130,7 @@ describe("approved requests", () => {
 describe("unknown fields", () => {
   it("are refused at every level of a request", async () => {
     const changed = withExtraField(request());
-    expect(changed).toHaveLength(17);
+    expect(changed).toHaveLength(18);
     for (const message of changed) {
       expect(writeContent(message as Request)).toBeNull();
       expect(await send(message)).toEqual(invalid);
@@ -186,12 +186,12 @@ describe("what a request can say about files", () => {
       "a placeholder with a made-up kind",
       withColumn({ ...shown, name: { private: marker, number: 1 } }),
     ],
-    ["row headers sent as text", withTable(() => ({ rowHeaders: marker }))],
-    ["row headers in a missing column", withTable(() => ({ rowHeaders: "c99" }))],
+    ["row headers sent as text", withTable(() => ({ rowHeaders: { column: marker } }))],
+    ["row headers in a missing column", withTable(() => ({ rowHeaders: { column: "c99" } }))],
     [
       "row headers listed as categories",
       withTable(() => ({
-        rowHeaders: "c1",
+        rowHeaders: { column: "c1" },
         columns: [{ ...shown, measures, categories: [{ value: { text: "A" }, rows: 20 }] }],
       })),
     ],
@@ -207,8 +207,32 @@ describe("what a request can say about files", () => {
   });
 
   it("allows a column that holds row headers", async () => {
-    const message = withTable(() => ({ rowHeaders: "c1", columns: [{ ...shown, measures }] }));
+    const message = withTable(() => ({
+      rowHeaders: { column: "c1" },
+      columns: [{ ...shown, measures }],
+    }));
     expect((await send(message)).ok).toBe(true);
+  });
+
+  it("allows row headers the user allowed, one for each row", async () => {
+    const allowedByUser = [{ text: "Revenue" }, { private: "person", number: 1 }, null];
+    const message = (rows: number) =>
+      withTable(() => ({ rows, rowHeaders: { column: "c1", allowedByUser }, columns: [shown] }));
+    expect((await send(message(3))).ok).toBe(true);
+    expect(await send(message(4))).toEqual(invalid);
+  });
+
+  it("does not allow row headers for a long table", async () => {
+    const message = (rows: number) => {
+      const allowedByUser = Array.from({ length: rows }, () => ({ text: "Revenue" }));
+      return withTable(() => ({
+        rows,
+        rowHeaders: { column: "c1", allowedByUser },
+        columns: [shown],
+      }));
+    };
+    expect((await send(message(200))).ok).toBe(true);
+    expect(await send(message(201))).toEqual(invalid);
   });
 
   it("allows a group of exactly 10 rows", async () => {

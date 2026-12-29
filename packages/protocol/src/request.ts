@@ -83,20 +83,33 @@ const shownColumn = z.strictObject({
 
 const unique = (values: string[]) => new Set(values).size === values.length;
 
+/** The column that names each row, for tables such as budgets. */
+const rowHeaders = z.strictObject({
+  column: columnId,
+  /**
+   * The headers themselves, one per row in order, with null for a blank one.
+   * Leave this out unless the user allowed it for this table. It is the one
+   * exception to rule 4 for single rows, so only short tables can use it.
+   */
+  allowedByUser: z.array(label.nullable()).min(1).max(200).optional(),
+});
+
 const table = z
   .strictObject({
     // A number given by the app, never the file or sheet name.
     id: z.string().regex(/^t[1-9]\d{0,2}$/),
     rows: count,
-    /** The column that names each row, if there is one. Says where they are, not what they say. */
-    rowHeaders: columnId.optional(),
+    rowHeaders: rowHeaders.optional(),
     columns: z
       .array(z.discriminatedUnion("hidden", [hiddenColumn, shownColumn]))
       .min(1)
       .max(2000),
   })
   .refine((t) => unique(t.columns.map((column) => column.id)))
-  .refine((t) => !t.rowHeaders || isPlainColumn(t.columns.find((c) => c.id === t.rowHeaders)))
+  .refine(
+    (t) => !t.rowHeaders || isPlainColumn(t.columns.find((c) => c.id === t.rowHeaders?.column)),
+  )
+  .refine((t) => !t.rowHeaders?.allowedByUser || t.rowHeaders.allowedByUser.length === t.rows)
   .refine((t) => t.columns.every((column) => column.hidden || describesEnoughRows(t.rows, column)));
 
 /** Row headers are cell values, so their column can't list any as categories. */
