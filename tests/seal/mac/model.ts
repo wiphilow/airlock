@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,6 +30,8 @@ if (!existsSync(join(work, "node_modules"))) {
   execFileSync("npm", [...install, "node-llama-cpp@3.22.5"], { stdio: "inherit" });
 }
 copyFileSync(join(here, "model.mjs"), join(work, "model.mjs"));
+// Homebrew's Node is read-only, so an earlier copy can't be overwritten.
+rmSync(join(work, "node"), { force: true });
 copyFileSync(process.execPath, join(work, "node"));
 
 // Node from Homebrew keeps its libraries in Homebrew's folder. The real app ships
