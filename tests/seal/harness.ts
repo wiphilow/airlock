@@ -96,14 +96,32 @@ export async function tryToEscape(
       `${other.worked ? "can" : "cannot"} open other files  [${other.note}]`,
     );
 
-    // Each attempt has its own marker, so they can all run at once.
+    // Each attempt has its own marker, so most can run at once. The slow ones share
+    // the browser and Finder, which can refuse a request while busy with another,
+    // so each waits until the one before it has arrived or failed.
+    let browserIsFree = Promise.resolve();
     const results = Object.entries(attempts).map(async ([attempt, proof]) => {
       const marker = `marker-${randomBytes(8).toString("hex")}`;
-      const { worked, note } = await probe(sandbox, attempt, marker);
-      if (proof === "reports") return { attempt, note, escaped: worked };
-      const tries = proof === "slowly" ? 60 : 8;
-      for (let i = 0; i < tries && !heard.includes(marker); i++) await wait(250);
-      return { attempt, note, escaped: heard.includes(marker) };
+      const arrived = async () => {
+        const tries = proof === "slowly" ? 60 : 8;
+        for (let i = 0; i < tries && !heard.includes(marker); i++) await wait(250);
+        return heard.includes(marker);
+      };
+      const run = probe.bind(null, sandbox, attempt, marker);
+      if (proof === "reports") {
+        const { worked, note } = await run();
+        return { attempt, note, escaped: worked };
+      }
+      if (proof === "arrives") {
+        const { note } = await run();
+        return { attempt, note, escaped: await arrived() };
+      }
+      const started = browserIsFree.then(run);
+      browserIsFree = started.then(async ({ worked }) => {
+        if (worked) await arrived();
+      });
+      const { note } = await started;
+      return { attempt, note, escaped: await arrived() };
     });
     for (const { attempt, note, escaped } of await Promise.all(results)) {
       const expected = sandbox.escapes === "all" || sandbox.escapes.includes(attempt);
