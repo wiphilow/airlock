@@ -38,6 +38,9 @@ const attempts = {
   "apple-event": "arrives",
 } as const;
 
+/** Ways out that Apple's App Sandbox leaves open, which is why it isn't enough. */
+const knownEscapes = ["open-url", "open-command"];
+
 // Build one app and sign it twice: with the App Sandbox and without.
 const app = (sandbox: Sandbox) => join(work, sandbox === "app-sandbox" ? "Sealed.app" : "Open.app");
 const program = (sandbox: Sandbox) => join(app(sandbox), "Contents/MacOS/probe");
@@ -69,7 +72,7 @@ async function probe(sandbox: Sandbox, attempt: string, marker: string) {
   if (sandbox === "strict") {
     command.unshift(
       "/usr/bin/sandbox-exec",
-      ...["-D", `APP=${app(sandbox)}`, "-f", join(here, "strict.sb")],
+      ...["-D", `READ=${app(sandbox)}`, "-f", join(here, "strict.sb")],
     );
   }
   const [first = "", ...rest] = command;
@@ -113,7 +116,8 @@ for (const sandbox of sandboxes) {
       for (let i = 0; i < (slow ? 40 : 4) && !heard.includes(marker); i++) await wait(250);
       escaped = heard.includes(marker);
     }
-    report(escaped !== sealed, `${attempt}: ${escaped ? "got out" : "blocked"}  [${note}]`);
+    const expected = !sealed || (sandbox === "app-sandbox" && knownEscapes.includes(attempt));
+    report(escaped === expected, `${attempt}: ${escaped ? "got out" : "blocked"}  [${note}]`);
   }
 }
 
@@ -123,7 +127,7 @@ udp.close();
 rmSync(work, { recursive: true });
 console.log(
   failures.length
-    ? "\nSomething got out, or an attempt failed even without a sandbox and so proves nothing."
-    : "\nEvery attempt worked without a sandbox, and none worked inside one.",
+    ? "\nNot as expected. See the lines marked FAIL."
+    : "\nEvery attempt works without a sandbox, and the strict sandbox stops them all.",
 );
 process.exitCode = failures.length ? 1 : 0;

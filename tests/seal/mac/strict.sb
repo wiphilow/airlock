@@ -1,11 +1,27 @@
-; Refuses everything, then allows only what a helper needs to run.
+; Refuses everything, then allows only what a helper needs to run a local model.
+; READ is a folder the helper may read, such as the app itself.
 (version 1)
 (deny default)
 (import "system.sb")
+
 (allow process-exec* process-fork)
 (allow file-read*
   (subpath "/System")
   (subpath "/usr")
   (subpath "/bin")
   (subpath "/Library")
-  (subpath (param "APP")))
+  (subpath (param "READ")))
+(allow file-read-metadata)
+
+; Node compiles JavaScript as it runs.
+(allow dynamic-code-generation)
+
+; The graphics chip, which makes local models fast.
+(allow iokit-open
+  (iokit-registry-entry-class-prefix "AGX")
+  (iokit-registry-entry-class "IOSurfaceRootUserClient")
+  (iokit-registry-entry-class-prefix "AppleParavirt"))
+(allow iokit-get-properties)
+(allow mach-lookup
+  (global-name "com.apple.MTLCompilerService")
+  (xpc-service-name "com.apple.MTLCompilerService"))

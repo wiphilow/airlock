@@ -21,3 +21,8 @@ jobs:
         with:
           node-version-file: .node-version
       - run: node tests/seal/mac/run.ts
+      - run: node tests/seal/mac/model.ts
+        if: ${{ !cancelled() }}
+      - name: What the sandbox refused
+        if: ${{ failure() }}
+        run: log show --last 4m --style compact --predicate 'eventMessage CONTAINS "deny("' | grep -oE '(probe|node)\([0-9]+\) deny.*' | sed -E 's/\([0-9]+\)//g' | sort | uniq -c | sort -rn | head -40
