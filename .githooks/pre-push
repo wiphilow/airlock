@@ -1,0 +1,12 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel)
+while read -r _ local_sha remote_ref remote_sha; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac
+  if [ "$remote_ref" = refs/heads/main ]; then
+    # A new, empty repository needs its first commit on main.
+    case $remote_sha in *[!0]*) ;; *) continue ;; esac
+    echo "Push a branch and open a pull request instead of pushing to main." >&2
+    exit 1
+  fi
+  "$root/scripts/check-changes.sh" origin/main "$local_sha" || exit 1
+done
