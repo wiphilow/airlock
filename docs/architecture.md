@@ -152,7 +152,7 @@ A small launcher starts both programs and joins them with two pipes, one each wa
 | --- | --- |
 | Language | TypeScript, plus small native code where the operating system's sandbox needs it |
 | Window | Electron and React. Electron passed the seal tests on Mac |
-| Tables | DuckDB, with its external access turned off as a second layer |
+| Tables | DuckDB, with its external access turned off as a second layer. CSV files are read by our own small reader, which has no access to paths |
 | Local model | llama.cpp through `node-llama-cpp`. Not Ollama, which is a separate program that Airlock cannot seal |
 | Documents | Docling, run as a sealed helper |
 | Keys | The operating system's encrypted storage, used by `courier` only |
@@ -161,7 +161,7 @@ A small launcher starts both programs and joins them with two pipes, one each wa
 
 All test data is generated and fake. `tests/leaks.test.ts` plants a different random marker in every place private text can be, builds a message and sends it through the real courier to a test server. It then searches everything the courier received, sent and logged. It also finds markers that are reversed, split up, or written as hex, base64 or URL codes.
 
-Still to add: real files with file and sheet names, once there is a reader, and a hostile recipe, once recipes can run.
+The planted tables go through real CSV files. Still to add: sheet names, once there is a reader for them, file names, once the app opens files itself, and a hostile recipe, once recipes can run.
 
 ## Limits we state openly
 

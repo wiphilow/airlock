@@ -5,7 +5,14 @@ import { text } from "node:stream/consumers";
 import { describe as group, expect, it, vi } from "vitest";
 import { answerLines, createCourier } from "../packages/courier/src/index.js";
 import { approve } from "../packages/protocol/src/index.js";
-import { describe, readMarks, type Mark, type Question } from "../packages/sealed/src/index.js";
+import {
+  describe,
+  readCsv,
+  readMarks,
+  type Column,
+  type Mark,
+  type Question,
+} from "../packages/sealed/src/index.js";
 import { holdsMarker, newMarker } from "./seal/find-marker.js";
 
 /** Sends approved text through the real courier and returns everything that left or was logged. */
@@ -53,6 +60,14 @@ async function send(content: string): Promise<string> {
   return seen;
 }
 
+/** Writes the cells to a real CSV file and reads it back. */
+function column(name: string, cells: (string | number | null)[]): Column {
+  const quoted = [name, ...cells].map((cell) => `"${String(cell ?? "")}"`);
+  const table = readCsv(Buffer.from(quoted.join("\r\n")));
+  if (!table.ok || !table.columns[0]) throw new Error("The test file can't be read.");
+  return table.columns[0];
+}
+
 /** A made-up table with a different marker in every place private text can be. */
 function plant() {
   const secret = {
@@ -78,17 +93,38 @@ function plant() {
       {
         rowHeaders: { column: 0, allowed: false },
         columns: [
-          { name: "line", values: rows((r) => `${secret.rowHeader} ${String(r)}`) },
-          {
-            name: open.name,
-            values: rows((r) => (r < 5 ? secret.rareValue : r < 25 ? open.value : null)),
-          },
-          { name: secret.privateName, values: rows(() => secret.privateValue) },
-          { name: secret.hiddenName, values: rows((r) => r) },
-          { name: secret.undecidedName, values: rows(() => secret.undecidedValue) },
-          { name: "visitor", values: rows(() => secret.markedValue) },
-          { name: secret.nameFromValue, values: rows(() => secret.nameFromValue) },
-          { name: "amount", values: rows((r) => r * 1.5) },
+          column(
+            "line",
+            rows((r) => `${secret.rowHeader} ${String(r)}`),
+          ),
+          column(
+            open.name,
+            rows((r) => (r < 5 ? secret.rareValue : r < 25 ? open.value : null)),
+          ),
+          column(
+            secret.privateName,
+            rows(() => secret.privateValue),
+          ),
+          column(
+            secret.hiddenName,
+            rows((r) => r),
+          ),
+          column(
+            secret.undecidedName,
+            rows(() => secret.undecidedValue),
+          ),
+          column(
+            "visitor",
+            rows(() => secret.markedValue),
+          ),
+          column(
+            secret.nameFromValue,
+            rows(() => secret.nameFromValue),
+          ),
+          column(
+            "amount",
+            rows((r) => r * 1.5),
+          ),
         ],
         choices: [
           share,
@@ -128,7 +164,7 @@ group("what leaves the computer", () => {
     const { question, marks, secret } = plant();
     const [table] = question.tables;
     // Repeated headers must not come back as a list of common values either.
-    if (table?.columns[0]) table.columns[0].values = Array<string>(40).fill(secret.rowHeader);
+    if (table) table.columns[0] = column("line", Array<string>(40).fill(secret.rowHeader));
     expect(holdsMarker(await send(contentOf(question, marks)), secret.rowHeader)).toBe(false);
     if (table) table.rowHeaders = { column: 0, allowed: true };
     expect(holdsMarker(await send(contentOf(question, marks)), secret.rowHeader)).toBe(true);
@@ -149,7 +185,7 @@ group("what leaves the computer", () => {
     const { question, marks, secret } = plant();
     const [table] = question.tables;
     const visit = `Visit by ${secret.privateValue}, morning`;
-    table?.columns.push({ name: "visit", values: Array<string>(40).fill(visit) });
+    table?.columns.push(column("visit", Array<string>(40).fill(visit)));
     table?.choices.push({ share: true });
     expect(holdsMarker(await send(contentOf(question, marks)), secret.privateValue)).toBe(false);
   });
@@ -164,6 +200,22 @@ group("what leaves the computer", () => {
     }
     const allowed = { ...question, task: `Why is ${open.value} so large?` };
     expect(describe(allowed, marks).ok).toBe(true);
+  });
+});
+
+group("a note that repeats a cell", () => {
+  it.each([
+    ["1200.50", "It was 1200.50 once."],
+    ["1200.50", "It was 1200.5 once."],
+    ["1980-03-14", "Born 1980-03-14."],
+    ["3/14/1980", "Born 3/14/1980."],
+    ["00123", "Why 00123?"],
+  ])("is stopped, whatever type the cell became: %s", (cell, task) => {
+    const { question, marks } = plant();
+    const columns = [column("x", [cell])];
+    const tables = [{ columns, choices: [undefined] }];
+    expect(describe({ ...question, task, tables }, marks).ok).toBe(false);
+    expect(describe({ ...question, tables }, marks).ok).toBe(true);
   });
 });
 
@@ -192,7 +244,7 @@ group("placeholders", () => {
     const { question, marks, secret } = plant();
     const [table] = question.tables;
     // The same person in a column that nobody marked.
-    table?.columns.push({ name: "doctor", values: Array<string>(40).fill(secret.privateValue) });
+    table?.columns.push(column("doctor", Array<string>(40).fill(secret.privateValue)));
     table?.choices.push({ share: true });
     const result = describe(question, marks);
     if (!result.ok) throw new Error(result.reason);

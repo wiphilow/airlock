@@ -1,3 +1,5 @@
+export { LARGEST_FILE, readCsv, type ReadTable } from "./csv.js";
+export { readOpenFile } from "./open-file.js";
 export {
   describe,
   readMarks,
