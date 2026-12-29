@@ -1,5 +1,5 @@
 // Starts a program inside a Windows AppContainer that has no permissions.
-// Usage: sandbox.exe <appcontainer|strict> <folder it may read> <program> [arguments]
+// Usage: sandbox.exe <appcontainer|strict> <seconds> <folder it may read> <program> [arguments]
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -69,7 +69,7 @@ static class Sandbox
             Marshal.ThrowExceptionForHR(DeriveAppContainerSidFromAppContainerName(Name, out sid));
 
         // Let the container read one folder.
-        var folder = new DirectoryInfo(args[1]);
+        var folder = new DirectoryInfo(args[2]);
         var access = folder.GetAccessControl();
         access.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid), FileSystemRights.ReadAndExecute,
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
@@ -94,11 +94,11 @@ static class Sandbox
         foreach (var handle in new[] { startup.input, startup.output, startup.error }) SetHandleInformation(handle, 1, 1);
 
         ProcessInfo info;
-        string command = string.Join(" ", args.Skip(2).Select(Quote));
-        Check(CreateProcess(args[2], command, IntPtr.Zero, IntPtr.Zero, true, 0x80000, IntPtr.Zero, args[1], ref startup, out info));
-        if (WaitForSingleObject(info.process, 8000) != 0)
+        string command = string.Join(" ", args.Skip(3).Select(Quote));
+        Check(CreateProcess(args[3], command, IntPtr.Zero, IntPtr.Zero, true, 0x80000, IntPtr.Zero, args[2], ref startup, out info));
+        if (WaitForSingleObject(info.process, uint.Parse(args[1]) * 1000) != 0)
         {
-            Console.WriteLine("stopped after 8 seconds");
+            Console.WriteLine("stopped after " + args[1] + " seconds");
             TerminateProcess(info.process, 1);
         }
         int code;

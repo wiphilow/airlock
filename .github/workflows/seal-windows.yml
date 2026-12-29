@@ -5,7 +5,7 @@ on:
   push:
     branches: ["test/5-*"]
   pull_request:
-    paths: ["tests/seal/harness.ts", "tests/seal/windows/**", ".github/workflows/seal-windows.yml"]
+    paths: ["tests/seal/*", "tests/seal/windows/**", ".github/workflows/seal-windows.yml"]
 
 permissions:
   contents: read
@@ -24,3 +24,5 @@ jobs:
           node-version-file: .node-version
       - run: cmd /c ver
       - run: node tests/seal/windows/run.ts
+      - run: node tests/seal/windows/model.ts
+        if: ${{ !cancelled() }}

@@ -3,7 +3,7 @@ name: Seal on Mac
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["tests/seal/harness.ts", "tests/seal/mac/**", ".github/workflows/seal-mac.yml"]
+    paths: ["tests/seal/*", "tests/seal/mac/**", ".github/workflows/seal-mac.yml"]
 
 permissions:
   contents: read

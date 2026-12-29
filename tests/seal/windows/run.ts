@@ -1,26 +1,14 @@
 // Tries to get a file's contents out of a sandboxed helper on Windows.
 // Run with: node tests/seal/windows/run.ts
-import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tryToEscape, work } from "../harness.ts";
+import { compile } from "./compile.ts";
 
-const here = import.meta.dirname;
-
-// Every copy of Windows comes with this compiler.
-const windows = process.env.SystemRoot ?? "C:\\Windows";
-const compiler = join(windows, "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
 const app = join(work, "app");
 mkdirSync(app);
-const build = (name: string, folder: string) => {
-  const out = join(folder, `${name}.exe`);
-  execFileSync(compiler, ["/nologo", `/out:${out}`, join(here, `${name}.cs`)], {
-    stdio: "inherit",
-  });
-  return out;
-};
-const sandbox = build("sandbox", work);
-const probe = build("probe", app);
+const sandbox = compile("sandbox", work);
+const probe = compile("probe", app);
 
 await tryToEscape(
   {
@@ -42,7 +30,7 @@ await tryToEscape(
   },
   [
     { name: "none", command: [probe], escapes: "all" },
-    { name: "appcontainer", command: [sandbox, "appcontainer", app, probe], escapes: [] },
-    { name: "strict", command: [sandbox, "strict", app, probe], escapes: [] },
+    { name: "appcontainer", command: [sandbox, "appcontainer", "8", app, probe], escapes: [] },
+    { name: "strict", command: [sandbox, "strict", "8", app, probe], escapes: [] },
   ],
 );
