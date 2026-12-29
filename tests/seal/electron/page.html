@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Airlock window test</title>
+<style>
+  td {
+    background: rgb(230, 20, 20);
+    padding: 12px;
+  }
+</style>
+<table>
+  <tr>
+    <td>North</td>
+    <td>60</td>
+  </tr>
+  <tr>
+    <td>South</td>
+    <td>40</td>
+  </tr>
+</table>
+<canvas width="300" height="150"></canvas>
+<a href="about:blank">A link</a>
+<script>
+  const draw = document.querySelector("canvas").getContext("2d");
+  draw.fillStyle = "rgb(20, 20, 230)";
+  draw.fillRect(10, 30, 60, 120);
+  draw.fillRect(90, 70, 60, 80);
+</script>
