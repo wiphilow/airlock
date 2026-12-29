@@ -17,10 +17,10 @@ Try to break the seal. Do not just confirm that the change looks fine.
    - text written by the local model inside an outgoing message
    - a send, retry or error report without the user's approval
    - an import between `sealed`, `window` and `courier`
-   - a new sandbox permission on Mac or Windows
+   - a new sandbox permission
 4. Trace one planted value from file to screen. Name every place it is copied.
 5. Run the leak tests if they exist. If they do not cover this change, add one.
 
 ## Report
 
-For each finding give the file and line, the rule number, how the data would get out, and the fix. Then list the rules you checked and anything you could not check. If a Mac or Windows result was not tested on that system, say so.
+For each finding give the file and line, the rule number, how the data would get out, and the fix. Then list the rules you checked and anything you could not check. If something was not tested on a real Mac, say so.

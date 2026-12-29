@@ -86,7 +86,7 @@ Anything marked "Not tested" is a plan until a phase 1 issue proves it. Record t
 | --- | --- | --- |
 | Mac, sealed side | Our own strict sandbox profile, applied before the helper starts | Tested, see below |
 | Mac, courier | A sandbox profile that refuses the user's files | Not tested |
-| Windows | AppContainer, with no internet capability for the sealed side | Not tested |
+| Windows | On hold until the Mac version works | Not planned yet |
 
 ### Mac results
 

@@ -2,9 +2,9 @@
 
 Ask Claude or ChatGPT about your files without sending them the files.
 
-Airlock is a desktop app for Mac and Windows that puts two AI models side by side. A **local model** on your computer reads your data. A **remote model** you choose, Claude or ChatGPT, does the hard thinking. The remote model gets measurements such as column names, types and row counts, plus any notes you add. It never gets the rows or the file contents.
+Airlock is a desktop app for Mac that puts two AI models side by side. A **local model** on your computer reads your data. A **remote model** you choose, Claude or ChatGPT, does the hard thinking. The remote model gets measurements such as column names, types and row counts, plus any notes you add. It never gets the rows or the file contents.
 
-> **Status: early development.** There is nothing to install yet. The first job is to prove that the seal described below holds on both Mac and Windows.
+> **Status: early development.** There is nothing to install yet. The first job is to prove that the seal described below holds on a Mac. Windows may come later.
 
 ## How it works
 
@@ -48,7 +48,7 @@ Any other file can be added, but Airlock will show only its name, size and type.
 
 ## Roadmap
 
-1. Prove the seal on Mac and Windows
+1. Prove the seal on Mac
 2. Tables, end to end
 3. The full interface
 4. Documents and images

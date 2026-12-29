@@ -24,7 +24,7 @@ The first line checks your commit messages and stops private chat links before t
 
 - Read the "Rules of the seal" in [docs/architecture.md](docs/architecture.md). A change that weakens a rule needs its own issue and discussion first.
 - Add tests with your change.
-- Run `pnpm build`, `pnpm lint`, `pnpm format:check` and `pnpm test`. GitHub runs them on Mac and Windows, and also looks for leaked keys, unsafe packages and unsafe workflow settings.
+- Run `pnpm build`, `pnpm lint`, `pnpm format:check` and `pnpm test`. GitHub runs them on a Mac, and also looks for leaked keys, unsafe packages and unsafe workflow settings.
 - Use only generated, fake data. Never attach real files to issues, tests or screenshots.
 - Explain any new dependency.
 
