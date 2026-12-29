@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+
+# Wait a week before using a new release, so bad ones are usually caught first.
+minimumReleaseAge: 10080
