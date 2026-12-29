@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/protocol" },
+    { "path": "packages/sealed" },
+    { "path": "packages/window" },
+    { "path": "packages/courier" },
+    { "path": "tests" }
+  ]
+}

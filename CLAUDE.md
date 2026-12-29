@@ -41,4 +41,10 @@ Each package has its own `CLAUDE.md`. `sealed`, `window` and `courier` never imp
 
 ## Commands
 
-There is no code yet. The scaffolding issue adds the install, test and run commands. List them here in that pull request.
+- `pnpm install`: install everything. Use the pnpm version in `package.json`.
+- `pnpm build`: check types and compile.
+- `pnpm lint`: includes the import and network rules in `eslint.config.js`.
+- `pnpm test`: run all tests. Add a path to run one file.
+- `pnpm format`: fix formatting. CI runs `pnpm format:check`.
+
+Run build, lint, format check and tests before opening a pull request. There is no app to start yet.
