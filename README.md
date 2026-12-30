@@ -38,7 +38,7 @@ Read [docs/architecture.md](docs/architecture.md) for the full design.
 | Next | PDF, Word, PowerPoint, HTML, Markdown, text, code, images and scans |
 | Later | Audio and video |
 
-Any other file can be added, but Airlock will show only its name, size and type.
+CSV can be read so far. Any other file can be added, but Airlock will show only its name, size and type.
 
 ## Connecting models
 

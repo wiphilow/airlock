@@ -6,13 +6,15 @@ import {
   type Request,
 } from "@airlock/protocol";
 import { randomInt, randomUUID } from "node:crypto";
-import { findRepeats } from "./file-text.js";
+import { FileText } from "./file-text.js";
 
 export type Cell = string | number | boolean | Date | null;
 
 export interface Column {
   name: string;
   values: Cell[];
+  /** Each cell as text, as it is in the file, so that copied text can be recognized. */
+  written: string[];
 }
 
 /** What the user decided about a column on the review screen. */
@@ -80,11 +82,17 @@ export function readMarks(answer: unknown): Mark[] {
 /** Writes the exact text for the approval screen. Nothing else about the files may be sent. */
 export function describe(question: Question, marks: Mark[]): Described {
   const { tables, ...words } = question;
-  const values = tables
-    .flatMap((table) => table.columns.flatMap((column) => column.values))
-    .filter((value) => value !== null)
-    .map(String);
-  const labels = new Labels(findRepeats(new Set(values)));
+  const fileText = new FileText();
+  for (const { written, values } of tables.flatMap((table) => table.columns)) {
+    written.forEach((text, row) => {
+      fileText.add(text);
+      // A number may be written as 1200.50 in the file and as 1200.5 in a note.
+      const value = values[row];
+      if (typeof value === "number" && String(value) !== text) fileText.add(String(value));
+    });
+  }
+  const labels = new Labels(fileText);
+  const counts = new Map<Column, Counts>();
   const describeAll = () =>
     tables.map((table, t) => {
       const choices = table.choices.map((choice, c) => {
@@ -92,7 +100,7 @@ export function describe(question: Question, marks: Mark[]): Described {
         // A mark only adds privacy. It never shares a column or replaces the user's kind.
         return mark ? { share: false, private: mark.kind, ...choice } : choice;
       });
-      return describeTable({ ...table, choices }, t, labels);
+      return describeTable({ ...table, choices }, t, labels, counts);
     });
   // The first pass finds everything private, so that numbers can be given out at random.
   describeAll();
@@ -101,8 +109,8 @@ export function describe(question: Question, marks: Mark[]): Described {
   const described = describeAll();
   // The user's own words may repeat only what the message already shows.
   const placeholders = labels.list();
-  const secrets = [...values, ...placeholders.map((placeholder) => placeholder.text)];
-  if ([words.task, ...words.notes].some(findRepeats(secrets, labels.shown))) {
+  for (const { text } of placeholders) fileText.add(text);
+  if ([words.task, ...words.notes].some((text) => fileText.isRepeatedIn(text, labels.shown))) {
     return { ok: false, reason: "repeats-file-text" };
   }
   const content = writeContent({
@@ -116,7 +124,12 @@ export function describe(question: Question, marks: Mark[]): Described {
     : { ok: true, content, placeholders };
 }
 
-function describeTable(table: Table, position: number, labels: Labels): SentTable {
+function describeTable(
+  table: Table,
+  position: number,
+  labels: Labels,
+  counts: Map<Column, Counts>,
+): SentTable {
   const { columns, rowHeaders } = table;
   const rows = columns[0]?.values.length ?? 0;
   const header = rowHeaders && columns[rowHeaders.column];
@@ -128,25 +141,52 @@ function describeTable(table: Table, position: number, labels: Labels): SentTabl
         rowHeaders: {
           column: columnId(rowHeaders.column),
           ...(rowHeaders.allowed && {
-            allowedByUser: header.values.map((value) =>
-              value === null
+            allowedByUser: header.written.map((text) =>
+              cleanUp(text) === ""
                 ? null
-                : labels.give(String(value), table.choices[rowHeaders.column]?.private),
+                : labels.give(text, table.choices[rowHeaders.column]?.private),
             ),
           }),
         },
       }),
     columns: columns.map((column, c) => {
+      const choice = table.choices[c];
+      // Counting is slow in large files, so do it once.
+      const count = counts.get(column) ?? countValues(choice?.share ? column.values : []);
+      counts.set(column, count);
       const isHeader = rowHeaders?.column === c;
-      return describeColumn(column, columnId(c), table.choices[c], isHeader, labels);
+      return describeColumn(column, count, columnId(c), choice, isHeader, labels);
     }),
   };
 }
 
+/** Makes text fit for a message, which refuses invisible characters and long names. */
+const cleanUp = (text: string) =>
+  text
+    .replace(/[\p{C}\s]+/gu, " ")
+    .slice(0, 100)
+    // The cut can leave half of an emoji.
+    .replace(/\p{Cs}$/u, "")
+    .trim();
+
 const columnId = (position: number) => `c${String(position + 1)}`;
+
+/** How many rows hold each value. Dates are counted by their time. */
+type Counts = Map<string | number | boolean, number>;
+
+function countValues(values: Cell[]): Counts {
+  const counts: Counts = new Map();
+  for (const value of values) {
+    if (value === null) continue;
+    const key = value instanceof Date ? value.getTime() : value;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
 
 function describeColumn(
   column: Column,
+  counts: Counts,
   id: string,
   choice: Choice | undefined,
   isHeader: boolean,
@@ -159,12 +199,11 @@ function describeColumn(
   const name = labels.giveName(column.name, choice.private);
   if (column.values.length < SMALLEST_GROUP) return { id, hidden: false, type, name };
 
-  const groups = new Map<string, number>();
-  for (const value of filled) groups.set(String(value), (groups.get(String(value)) ?? 0) + 1);
   const categories =
     type === "text" && !isHeader
-      ? [...groups]
-          .filter(([, count]) => count >= SMALLEST_GROUP)
+      ? [...counts]
+          .map(([value, count]) => [String(value), count] as const)
+          .filter(([value, count]) => count >= SMALLEST_GROUP && cleanUp(value) === value)
           .sort((a, b) => b[1] - a[1])
           .slice(0, 50)
           .map(([value, count]) => ({ value: labels.give(value, choice.private), rows: count }))
@@ -176,11 +215,11 @@ function describeColumn(
     name,
     measures: {
       blank: column.values.length - filled.length,
-      distinct: groups.size,
+      distinct: counts.size,
       // The average of one repeated number is that number.
       ...(type === "number" &&
         filled.length >= SMALLEST_GROUP &&
-        groups.size > 1 &&
+        counts.size > 1 &&
         average(filled as number[])),
     },
     ...(categories.length > 0 && { categories }),
@@ -204,17 +243,17 @@ function average(numbers: number[]) {
 /** Gives the same placeholder to the same private text everywhere in one request. */
 class Labels {
   #given = new Map<string, Placeholder>();
-  #repeatsValue: (text: string) => boolean;
+  #fileText: FileText;
   /** File text that the message shows as it is. */
   readonly shown = new Set<string>();
 
-  constructor(repeatsValue: (text: string) => boolean) {
-    this.#repeatsValue = repeatsValue;
+  constructor(fileText: FileText) {
+    this.#fileText = fileText;
   }
 
   /** A column name that repeats a value may be a row that was read as the header. */
   giveName(name: string, kind: PrivateKind | undefined): Label {
-    return this.give(name, kind ?? (this.#repeatsValue(name) ? "other" : undefined));
+    return this.give(name, kind ?? (this.#fileText.isRepeatedIn(name) ? "other" : undefined));
   }
 
   give(text: string, kind: PrivateKind | undefined): Label {
@@ -222,7 +261,7 @@ class Labels {
     if (known) return { private: known.private, number: known.number };
     if (!kind) {
       this.shown.add(text);
-      return { text };
+      return { text: cleanUp(text) };
     }
     const number = this.#given.size + 1;
     this.#given.set(text, { private: kind, number, text });
@@ -231,8 +270,9 @@ class Labels {
 
   /** Hides text that contains something private, such as "Visit by Ann Smith". */
   hideRepeats() {
-    const isPrivate = findRepeats(this.#given.keys());
-    for (const text of this.shown) if (isPrivate(text)) this.give(text, "other");
+    const hidden = new FileText();
+    for (const text of this.#given.keys()) hidden.add(text);
+    for (const text of this.shown) if (hidden.isRepeatedIn(text)) this.give(text, "other");
   }
 
   /** Renumbers in random order, because the order found is the order in the file. */
